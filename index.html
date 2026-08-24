@@ -211,33 +211,33 @@
     <div class="grid g4" id="secInvestimentos"></div>
 
     <h2><span class="n">5</span>Reserva de emergência</h2>
-    <div class="card" id="sec6"></div>
+    <div class="card" id="sec5"></div>
 
     <h2><span class="n">6</span>Taxa de poupança</h2>
     <div class="card">
-      <div class="split" id="sec3"></div>
+      <div class="split" id="sec6"></div>
     </div>
 
     <h2><span class="n">7</span>Fugas de dinheiro</h2>
     <div class="card">
-      <table id="sec4"></table>
+      <table id="sec7"></table>
     </div>
 
     <h2><span class="n">8</span>Quanto vale a tua hora</h2>
-    <div class="grid g4" id="sec5"></div>
+    <div class="grid g4" id="sec8"></div>
 
     <h2><span class="n">9</span>Paga-te primeiro</h2>
-    <div class="card" id="sec7"></div>
+    <div class="card" id="sec9"></div>
 
     <h2><span class="n">10</span>Otimizar</h2>
     <div class="card">
-      <table id="sec8"></table>
+      <table id="sec10"></table>
     </div>
 
     <h2><span class="n">11</span>Projeção + anti-impulsividade</h2>
-    <div class="grid g2" id="sec9"></div>
+    <div class="grid g2" id="sec11"></div>
 
-    <div class="card" style="margin-top:12px;" id="sec9b"></div>
+    <div class="card" style="margin-top:12px;" id="sec11b"></div>
   </div>
 </div>
 
@@ -754,7 +754,7 @@ function renderIncomeStabilityAndRisk(v) {
 const INSTITUTION_ABBR = { 'Trade Republic': 'TR', 'Interactive Brokers': 'IBKR', 'PPR SGF Stoik': 'PPR', 'Crypto': 'Crypto' };
 const ALLOC_COLORS = ['var(--acc2)', 'var(--good)', 'var(--warn)', 'var(--bad)'];
 
-function renderSection3(v) {
+function renderSection6(v) {
   const income = v.isAll ? v.avgIncome : v.income;
   const expenses = v.isAll ? v.avgExpenses : v.expenses;
   const saldo = v.isAll ? v.avgSaldo : v.saldo;
@@ -775,7 +775,7 @@ function renderSection3(v) {
     .filter(r => r.val > 0.01);
   const totalAlocado = trAmt + (v.isAll ? v.avgInvestimentos : v.investimentos);
 
-  document.getElementById('sec3').innerHTML = `
+  document.getElementById('sec6').innerHTML = `
     <div>
       <div class="progresslabel"><span>Teórica</span><span><b>${pct(teorica)}</b></span></div>
       <div class="bar-outer"><div class="bar-inner" style="width:${Math.max(0, Math.min(100, teorica))}%;background:var(--acc)"></div></div>
@@ -857,13 +857,13 @@ function computeSugestoesFuga(transacoes, ignoradasSet) {
   return sugestoes;
 }
 
-function renderSection4(v) {
+function renderSection7(v) {
   const d = v.avgDivisor;
   const basis = x => v.isAll ? x / d : x;
   const items = fugaDinheiroItems(v.agg).map(it => ({ ...it, val: basis(it.amt) }));
   const total = items.reduce((a, it) => a + it.val, 0);
   const totalComSugestoes = total + SUGESTOES_FUGA.reduce((a, s) => a + s.valor, 0);
-  document.getElementById('sec4').innerHTML = `
+  document.getElementById('sec7').innerHTML = `
     <tr><th>Origem</th><th class="right">${v.isAll ? 'Mensal (média)' : 'Neste mês'}</th><th class="right">Anual estimado</th><th>Ação</th></tr>
     ${items.map(it => `<tr><td>${it.sub}</td><td class="right ${it.val > 30 ? 'warncol' : ''}">${fmt2(it.val)}</td><td class="right">${fmt(it.val * 12)}</td><td>${it.nota || '—'}</td></tr>`).join('') || (SUGESTOES_FUGA.length ? '' : '<tr><td colspan="4">Sem fugas identificadas neste período</td></tr>')}
     ${SUGESTOES_FUGA.map(s => `
@@ -920,7 +920,7 @@ async function ignorarFuga(subcategoriaId, groupKey, btn) {
   }
 }
 
-function renderSection5(v) {
+function renderSection8(v) {
   const valorHora = v.valorHora;
   const items = v.topDiscretionary;
   const cards = [`
@@ -934,7 +934,7 @@ function renderSection5(v) {
     `);
   });
   while (cards.length < 4) cards.push(`<div class="card kpi"></div>`);
-  document.getElementById('sec5').innerHTML = cards.join('');
+  document.getElementById('sec8').innerHTML = cards.join('');
 }
 
 // Plano de contribuição sugerida para a reserva de emergência — usa sempre as médias do
@@ -952,7 +952,7 @@ function computeContributionPlan() {
   return { avgSalary, avgExpensesAll, excedente, contribSugerida };
 }
 
-function renderSection6(v) {
+function renderSection5(v) {
   const monthlyBase = v.isAll ? v.avgFixedEssential : v.fixedEssential;
   const goal = monthlyBase * 6;
   const trPanel = computeTRPanel();
@@ -967,7 +967,7 @@ function renderSection6(v) {
   const mesesSugerido = plan.contribSugerida > 0 ? (falta / plan.contribSugerida) : null;
   const mesesSugeridoAlargado = plan.contribSugerida > 0 ? (faltaAlargado / plan.contribSugerida) : null;
 
-  document.getElementById('sec6').innerHTML = `
+  document.getElementById('sec5').innerHTML = `
     <div class="progresslabel"><span>${fmt(balance)} de ${fmt(goal)} (despesas fixas+essenciais × 6) — em ${INSTITUICOES.reserva_emergencia.nome}</span><span><b>${pct(progressPct)}</b></span></div>
     <div class="bar-outer"><div class="bar-inner" style="width:${progressPct}%;background:var(--good)"></div></div>
 
@@ -996,11 +996,11 @@ function renderSection6(v) {
     </div>
   `;
 }
-function renderSection7(v) {
+function renderSection9(v) {
   const income = v.isAll ? v.avgIncome : v.income;
   const suggested = v.isAll ? (v.avgTR + Math.max(0, v.avgSaldo)) : (v.trade_republic + Math.max(0, v.saldo));
   const suggestedPct = income > 0 ? (suggested / income * 100) : 0;
-  document.getElementById('sec7').innerHTML = `
+  document.getElementById('sec9').innerHTML = `
     <div class="flexrow">
       <div class="kpi" style="flex:1"><div class="lbl">Transferir automaticamente no dia do salário</div><div class="val pos" style="font-size:32px">${pct(suggestedPct)}</div><div class="sub">≈ ${fmt(suggested)}${v.isAll ? '/mês' : ' neste mês'} do rendimento</div></div>
       <div style="flex:1.4;font-size:13px;color:var(--sub);">Uma única ordem automática no dia do salário para a ${INSTITUICOES.reserva_emergencia.nome} (fundo de emergência), substituindo as transferências manuais atuais. Ao atingir o objetivo dos 6 meses de despesas, redirecionar esta mesma ordem para investimento.</div>
@@ -1008,7 +1008,7 @@ function renderSection7(v) {
   `;
 }
 
-function renderSection8(v) {
+function renderSection10(v) {
   const d = v.avgDivisor;
   const basis = v.isAll ? (x => x / d) : (x => x);
   const items = renegociavelItems(v.agg).map(it => {
@@ -1016,14 +1016,14 @@ function renderSection8(v) {
   return { name: it.sub, cost, pot: cost * 12 * it.pct };
   }).filter(it => it.cost > 0.01);
   const totalPot = items.reduce((a, it) => a + it.pot, 0);
-  document.getElementById('sec8').innerHTML = `
+  document.getElementById('sec10').innerHTML = `
     <tr><th>Conta</th><th class="right">Custo ${v.isAll ? 'médio/mês' : 'neste mês'}</th><th class="right">Poupança potencial/ano</th></tr>
      ${items.map(it => `<tr><td>${it.name}</td><td class="right">${fmt2(it.cost)}</td><td class="right pos">~${fmt(it.pot)}</td></tr>`).join('') || '<tr><td colspan="3">Sem contas renegociáveis identificadas</td></tr>'}
     <tr><td><b>Total potencial</b></td><td></td><td class="right pos"><b>~${fmt(totalPot)}</b></td></tr>
   `;
 }
 
-function renderSection9(v) {
+function renderSection11(v) {
   const today = new Date();
   const yearEnd = new Date(today.getFullYear(), 11, 31);
   const monthsLeft = Math.max(0.1, (yearEnd - today) / (1000 * 60 * 60 * 24 * 30.44));
@@ -1039,7 +1039,7 @@ function renderSection9(v) {
   if (impulsosPct > 25 || topIsAltoRisco) { severity = 'MODERADA A GRAVE'; badgeClass = 'bad'; }
   else if (impulsosPct > 15) { severity = 'MODERADA'; badgeClass = 'warn'; }
 
-  document.getElementById('sec9').innerHTML = `
+  document.getElementById('sec11').innerHTML = `
     <div class="card">
       <div class="lbl mini">Projeção de saldo até 31/12 (~${monthsLeft.toFixed(1)} meses restantes)</div>
       <div class="flexrow" style="margin-top:10px;">
@@ -1079,7 +1079,7 @@ function renderTecnicas(impulsosPct, hasAltoRisco, plataformasRisco) {
       return `<div class="tech"${t.destaque ? ' style="border-color:rgba(239,100,97,.35)"' : ''}><b${t.destaque ? ' class="neg"' : ''}>${t.titulo}</b><p>${desc}</p></div>`;
     }).join('');
 
-  document.getElementById('sec9b').innerHTML = `
+  document.getElementById('sec11b').innerHTML = `
     <div class="lbl mini" style="margin-bottom:10px;">Técnicas mais indicadas ao teu caso</div>
     ${cards}
   `;
@@ -1137,13 +1137,13 @@ function render(filter) {
   renderDonutIncome(v);
   renderIncomeStabilityAndRisk(v);
   renderDonutAndLegend(v);
-  renderSection3(v);
-  renderSection4(v);
-  renderSection5(v);
   renderSection6(v);
   renderSection7(v);
   renderSection8(v);
+  renderSection5(v);
   renderSection9(v);
+  renderSection10(v);
+  renderSection11(v);
 }
 
 function renderAlertBanner() {
