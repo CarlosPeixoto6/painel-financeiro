@@ -743,7 +743,7 @@ function renderIncomeStabilityAndRisk(v) {
   if (excluded.length) {
     const total = excluded.reduce((a, it) => a + it.amount, 0);
     excludedNote.textContent = `↻ ${excluded.length} transferência${excluded.length > 1 ? 's' : ''} interna${excluded.length > 1 ? 's' : ''} excluída${excluded.length > 1 ? 's' : ''} das entradas (${fmt(total)}) — dinheiro movido entre as tuas próprias contas.`;
-    excludedNote.title = excluded.map(it => `${it.date} — ${it.desc}: ${fmt2(it.amount)}`).join('\n');
+    excludedNote.title = excluded.map(it => `${it.date} — ${it.desc}: ${fmt2(it.amount)} [${it.categoria || 'Por categorizar'} / ${it.subcategoria || 'Por categorizar'}]`).join('\n');
   } else {
     excludedNote.textContent = '';
   }
@@ -1114,7 +1114,7 @@ function renderExtraPill(v) {
   } else {
     const total = genuinos.reduce((a, it) => a - it.amount, 0);
     pill.textContent = `⚠ ${genuinos.length} extraordinário${genuinos.length > 1 ? 's' : ''} excluído${genuinos.length > 1 ? 's' : ''} (${fmt(total)})`;
-    pill.title = genuinos.map(it => `${it.date} — ${it.desc}: ${fmt2(-it.amount)}`).join('\n');
+    pill.title = genuinos.map(it => `${it.date} — ${it.desc}: ${fmt2(-it.amount)} [${it.categoria || 'Por categorizar'} / ${it.subcategoria || 'Por categorizar'}]`).join('\n');
     pill.onclick = () => togglePillInfo(pill.title);
     pill.style.display = 'inline-block';
   }
@@ -1123,7 +1123,7 @@ function renderExtraPill(v) {
     techPill.style.display = 'none';
   } else {
     techPill.textContent = `↻ ${tecnicos.length} excluído${tecnicos.length > 1 ? 's' : ''} automaticamente (duplicados/poupança/transferências)`;
-    techPill.title = tecnicos.map(it => `${it.date} — ${it.desc}: ${fmt2(-it.amount)}`).join('\n');
+    techPill.title = tecnicos.map(it => `${it.date} — ${it.desc}: ${fmt2(-it.amount)} [${it.categoria || 'Excluído'} / ${it.subcategoria || 'Por categorizar'}]`).join('\n');
     techPill.onclick = () => togglePillInfo(techPill.title);
     techPill.style.display = 'inline-block';
   }
@@ -1229,7 +1229,11 @@ function renderSyncPill(transacoes, entradas) {
     despesasPill.style.display = 'none';
   } else {
     despesasPill.textContent = `🔄 ${recentesDespesas.length} despesa${recentesDespesas.length > 1 ? 's' : ''} sincronizada${recentesDespesas.length > 1 ? 's' : ''} nas últimas 24h`;
-    despesasPill.title = recentesDespesas.map(t => `${t.data} — ${t.descricao}: ${fmt2(t.valor)}`).join('\n');
+    despesasPill.title = recentesDespesas.map(t => {
+      const cat = t.subcategorias ? t.subcategorias.categoria : t.categoria;
+      const sub = t.subcategorias ? t.subcategorias.nome : t.subcategoria;
+      return `${t.data} — ${t.descricao}: ${fmt2(t.valor)} [${cat || 'Por categorizar'} / ${sub || 'Por categorizar'}]`;
+    }).join('\n');
     despesasPill.onclick = () => togglePillInfo(despesasPill.title);
     despesasPill.style.display = 'inline-block';
   }
@@ -1240,7 +1244,11 @@ function renderSyncPill(transacoes, entradas) {
     entradasPill.style.display = 'none';
   } else {
     entradasPill.textContent = `🔄 ${recentesEntradas.length} entrada${recentesEntradas.length > 1 ? 's' : ''} sincronizada${recentesEntradas.length > 1 ? 's' : ''} nas últimas 24h`;
-    entradasPill.title = recentesEntradas.map(e => `${e.data} — ${e.descricao}: ${fmt2(e.valor)}`).join('\n');
+    entradasPill.title = recentesEntradas.map(e => {
+      const cat = e.subcategorias_entrada ? e.subcategorias_entrada.categoria : (e.tipo === 'salario' ? 'Salário' : 'Outras entradas');
+      const sub = e.subcategorias_entrada ? e.subcategorias_entrada.nome : 'Não categorizado';
+      return `${e.data} — ${e.descricao}: ${fmt2(e.valor)} [${cat} / ${sub}]`;
+    }).join('\n');
     entradasPill.onclick = () => togglePillInfo(entradasPill.title);
     entradasPill.style.display = 'inline-block';
   }
@@ -1462,7 +1470,9 @@ async function init() {
         PENDENTES_REVISAO.push({ id: e.id, descricao: e.descricao, valor: val, data: e.data, categoriaSugerida: catSug, subcategoriaSugerida: subSug, origem: 'entradas' });
       }
       if (e.extraordinario) {
-        m.income_extraordinary.push({ desc: e.descricao, amount: val, date: e.data });
+        const catExtra = e.subcategorias_entrada ? e.subcategorias_entrada.categoria : (e.tipo === 'salario' ? 'Salário' : 'Outras entradas');
+        const subExtra = e.subcategorias_entrada ? e.subcategorias_entrada.nome : 'Não categorizado';
+        m.income_extraordinary.push({ desc: e.descricao, amount: val, date: e.data, categoria: catExtra, subcategoria: subExtra });
         return;
       }
       if (e.tipo === 'salario') m.income_salary += val; else m.income_other += val;
@@ -1484,7 +1494,8 @@ async function init() {
         PENDENTES_REVISAO.push({ id: t.id, descricao: t.descricao, valor: val, data: t.data, categoriaSugerida: t.categoria, subcategoriaSugerida: t.subcategoria, origem: 'transacoes' });
       }
       if (t.extraordinario) {
-        m.extraordinary.push({ desc: t.descricao, amount: -val, date: t.data, categoria: t.categoria });
+        const subExtra = t.subcategorias ? t.subcategorias.nome : t.subcategoria;
+        m.extraordinary.push({ desc: t.descricao, amount: -val, date: t.data, categoria: t.categoria, subcategoria: subExtra });
         return;
       }
       // Fonte de verdade: join via subcategoria_id (FK). Fallback ao texto solto
