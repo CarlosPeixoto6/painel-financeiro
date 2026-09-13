@@ -28,6 +28,7 @@
   .g2{grid-template-columns:1.2fr 1fr;}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
   .kpi .lbl{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.6px;}
+  .kpi .lbl.lblinfo{display:flex;align-items:center;justify-content:space-between;gap:6px;}
   .kpi .val{font-size:26px;font-weight:700;margin-top:6px;}
   .kpi .sub{font-size:12px;color:var(--mut);margin-top:4px;}
   .pos{color:var(--good);} .neg{color:var(--bad);} .warncol{color:var(--warn);}
@@ -124,6 +125,8 @@
   .cardactions{display:flex;justify-content:flex-end;margin-bottom:10px;}
   .viewbtn{display:flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line);color:var(--sub);border-radius:8px;padding:7px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;}
   .viewbtn:hover{border-color:var(--acc);color:var(--acc);}
+  .infobtn{width:19px;height:19px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);color:var(--sub);font-size:12px;font-weight:700;font-style:italic;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-family:inherit;padding:0;}
+  .infobtn:hover{border-color:var(--acc);color:var(--acc);}
   .modal-backdrop{position:fixed;inset:0;background:rgba(5,8,11,.72);display:none;align-items:center;justify-content:center;padding:24px;z-index:50;overflow:hidden;}
   .modal-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(560px,100%);max-height:min(640px,calc(100vh - 48px));max-height:min(640px,calc(100dvh - 48px));box-shadow:0 24px 60px rgba(0,0,0,.55);display:flex;flex-direction:column;}
   .modal-header{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 22px 14px;border-bottom:1px solid var(--line);flex-shrink:0;}
@@ -139,6 +142,20 @@
   .modal-filters .searchbtn:hover{opacity:.88;}
   .modal-footnote{padding:12px 22px 18px;font-size:11.5px;color:var(--mut);display:flex;justify-content:space-between;}
   .modal-empty{padding:32px 22px 30px;text-align:center;color:var(--mut);font-size:12.5px;}
+  .modal-body{padding:16px 22px 20px;font-size:13px;line-height:1.6;overflow-y:auto;}
+  .modal-body p{margin:0 0 10px;}
+  .modal-body p:last-child{margin-bottom:0;}
+  .modal-body .infolist{list-style:none;margin:0 0 10px;padding:0;}
+  .modal-body .infolist>li{border-bottom:1px solid var(--line);}
+  .modal-body .infolist>li:last-child{border-bottom:none;}
+  .modal-body .infolist details{width:100%;}
+  .modal-body .infolist summary{display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none;padding:7px 0;font-size:13px;}
+  .modal-body .infolist summary::-webkit-details-marker{display:none;}
+  .modal-body .infolist .chev{width:18px;height:18px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--acc);flex-shrink:0;transition:all .15s ease;}
+  .modal-body .infolist summary:hover .chev{border-color:var(--acc);}
+  .modal-body .infolist details[open] .chev{transform:rotate(90deg);background:var(--acc);color:var(--panel2);border-color:var(--acc);}
+  .modal-body .infolist .name{flex:1;}
+  .modal-body .infolist .count{font-size:11px;color:var(--mut);}
   .txsublabel{font-size:10.5px;color:var(--mut);}
   #txResults{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
   #txResults table{border-collapse:separate;border-spacing:0;}
@@ -286,6 +303,16 @@
         <button type="button" class="searchbtn" onclick="runTxSearch()">Pesquisar</button>
       </div>
       <div id="txResults"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="infoModalBackdrop" onclick="if(event.target===this) closeInfoModal()">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title" id="infoModalTitle"></div>
+        <button type="button" class="modal-close" onclick="closeInfoModal()">✕</button>
+      </div>
+      <div class="modal-body" id="infoModalBody"></div>
     </div>
   </div>
 </div>
@@ -691,10 +718,10 @@ function renderSection1(v) {
   const saldo = v.isAll ? v.avgSaldo : v.saldo;
 
   document.getElementById('sec1').innerHTML = `
-    <div class="card kpi"><div class="lbl">Entradas</div><div class="val pos">${fmt(entradas)}</div><div class="sub">salário ${fmt(salPart)} + outras ${fmt(otherPart)}</div></div>
-    <div class="card kpi"><div class="lbl">Saídas correntes</div><div class="val neg">${fmt(saidas)}</div><div class="sub">fixas+essenciais ${fmt(fixedPart)} + variáveis ${fmt(varPart)}</div></div>
-    <div class="card kpi"><div class="lbl">Fundo de emergência (${INSTITUICOES.reserva_emergencia.nome})</div><div class="val pos">${fmt2(trRate)}</div><div class="sub">${v.isAll ? '/mês (média)' : 'neste mês'}${INSTITUICOES.reserva_emergencia.processador ? ' via ' + INSTITUICOES.reserva_emergencia.processador : ''}</div></div>
-    <div class="card kpi"><div class="lbl">Saldo líquido real</div><div class="val ${saldo >= 0 ? 'pos' : 'warncol'}">${saldo >= 0 ? '+' : ''}${fmt(saldo)}</div><div class="sub">${v.isAll ? 'saldo médio mensal real' : 'saldo real deste mês'}</div></div>
+    <div class="card kpi"><div class="lbl lblinfo">Entradas${infoIcon('sec1_entradas')}</div><div class="val pos">${fmt(entradas)}</div><div class="sub">salário ${fmt(salPart)} + outras ${fmt(otherPart)}</div></div>
+    <div class="card kpi"><div class="lbl lblinfo">Saídas correntes${infoIcon('sec1_saidas')}</div><div class="val neg">${fmt(saidas)}</div><div class="sub">fixas+essenciais ${fmt(fixedPart)} + variáveis ${fmt(varPart)}</div></div>
+    <div class="card kpi"><div class="lbl lblinfo">Fundo de emergência (${INSTITUICOES.reserva_emergencia.nome})${infoIcon('sec1_fundo')}</div><div class="val pos">${fmt2(trRate)}</div><div class="sub">${v.isAll ? '/mês (média)' : 'neste mês'}${INSTITUICOES.reserva_emergencia.processador ? ' via ' + INSTITUICOES.reserva_emergencia.processador : ''}</div></div>
+    <div class="card kpi"><div class="lbl lblinfo">Saldo líquido real${infoIcon('sec1_saldo')}</div><div class="val ${saldo >= 0 ? 'pos' : 'warncol'}">${saldo >= 0 ? '+' : ''}${fmt(saldo)}</div><div class="sub">${v.isAll ? 'saldo médio mensal real' : 'saldo real deste mês'}</div></div>
   `;
 }
 
@@ -1366,7 +1393,62 @@ function renderTxResults(rows, showSubLabel) {
   `;
 }
 
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTxModal(); });
+// ---------- Modal: explicação por sub-painel (ícone "i") ----------
+// Conteúdo indexado por uma chave própria de cada sub-painel/card (ex: "sec1_entradas").
+// Usa funções (não um objeto estático) porque pode referenciar nomes de instituições só
+// conhecidos depois do init() (ex: INSTITUICOES.reserva_emergencia.nome).
+const INFO_CONTENT = {
+  sec1_entradas: () => ({
+    title: 'Entradas',
+    html: `<p>Salário + outras entradas recebidas no período.</p>`,
+  }),
+  sec1_saidas: () => {
+    const grupos = CATEGORY_ORDER
+      .map(cat => ({ cat, subs: Object.entries(SUBCAT_KIND[cat] || {}).filter(([, tipo]) => tipo === 'fixed' || tipo === 'essential').map(([sub]) => sub) }))
+      .filter(g => g.subs.length);
+    const lista = grupos.map(g => `
+      <li><details><summary><span class="chev">&#8250;</span><span class="name">${g.cat}</span><span class="count">${g.subs.length}</span></summary>
+        <ul class="subitems">${g.subs.map(s => `<li>${s}</li>`).join('')}</ul>
+      </details></li>`).join('');
+    return {
+      title: 'Saídas correntes',
+      html: `
+        <p><b>Fixas+essenciais</b> — despesas que não dependem de decisões do dia a dia:</p>
+        <ul class="infolist">${lista}</ul>
+        <p><b>Variáveis</b> — tudo o resto: lazer, compras, impulsos.</p>
+      `,
+    };
+  },
+  sec1_fundo: () => ({
+    title: 'Fundo de emergência',
+    html: `<p>Quanto foi contribuído para a reserva (${INSTITUICOES.reserva_emergencia.nome}) neste período.</p>`,
+  }),
+  sec1_saldo: () => ({
+    title: 'Saldo líquido real',
+    html: `<p>Entradas − saídas − reserva de emergência − investimentos.</p>`,
+  }),
+};
+
+// Gera o botão "i" a incluir dentro do texto de um .lbl — usar sempre junto da classe
+// "lblinfo" no elemento pai, que trata do alinhamento em linha com o título.
+function infoIcon(key) {
+  return `<button type="button" class="infobtn" onclick="event.stopPropagation();openInfoModal('${key}')" aria-label="Explicação">i</button>`;
+}
+
+function openInfoModal(key) {
+  const content = INFO_CONTENT[key] && INFO_CONTENT[key]();
+  if (!content) return;
+  document.getElementById('infoModalTitle').textContent = content.title;
+  document.getElementById('infoModalBody').innerHTML = content.html;
+  document.getElementById('infoModalBackdrop').style.display = 'flex';
+  lockBodyScroll();
+}
+function closeInfoModal() {
+  document.getElementById('infoModalBackdrop').style.display = 'none';
+  unlockBodyScroll();
+}
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeTxModal(); closeInfoModal(); } });
 
 function renderSyncPill(transacoes, entradas) {
   const desde = new Date(Date.now() - 24 * 60 * 60 * 1000);
