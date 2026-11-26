@@ -353,6 +353,7 @@ let MONTH_LABELS = {};
 let PERIOD_LABEL = '';
 let CURRENT_BALANCE_TODAY = 0;
 let EMERGENCY_FUND_BALANCE = 0;
+let EMERGENCY_FUND_UPDATED = null;
 let ALERTAS = [];
 let PENDENTES_REVISAO = [];
 // Filtro atualmente ativo ('all', 'range-3'/'range-6'/'range-12'/'range-ytd', ou uma chave de
@@ -1028,6 +1029,16 @@ function computeContributionPlan() {
   return { avgSalary, avgExpensesAll, excedente, contribSugerida };
 }
 
+// Nota do saldo da reserva: mostra quando foi atualizado pela última vez e avisa se o sync parou.
+function saldoReservaNota() {
+  const nome = INSTITUICOES.reserva_emergencia.nome;
+  if (!EMERGENCY_FUND_UPDATED) return `Saldo ${nome}: data da última atualização desconhecida.`;
+  const dias = Math.floor((Date.now() - EMERGENCY_FUND_UPDATED.getTime()) / 86400000);
+  const quando = EMERGENCY_FUND_UPDATED.toLocaleDateString('pt-PT');
+  if (dias > 3) return `<span class="warncol">⚠ Saldo ${nome} desatualizado: última atualização a ${quando} (há ${dias} dias).</span>`;
+  return `Saldo ${nome} atualizado a ${quando}.`;
+}
+
 function renderSection5(v) {
   const monthlyBase = v.isAll ? v.avgFixedEssential : v.fixedEssential;
   const goal = monthlyBase * 6;
@@ -1055,7 +1066,7 @@ function renderSection5(v) {
       <div class="card" style="background:var(--panel2)"><div class="lbl mini">Ao ritmo sugerido (${fmt2(plan.contribSugerida)}/mês)</div><div class="val ${mesesSugerido !== null ? 'pos' : 'warncol'}" style="font-size:19px">${mesesSugerido !== null ? '~' + mesesSugerido.toFixed(1) + ' meses' : 'sem excedente'}</div><div class="mini" style="margin-top:6px;">alargado: ${mesesSugeridoAlargado !== null ? '~' + mesesSugeridoAlargado.toFixed(1) + ' meses' : '—'}</div></div>
     </div>
 
-    <div class="note">Saldo ${INSTITUICOES.reserva_emergencia.nome} sincronizado automaticamente.</div>
+    <div class="note">${saldoReservaNota()}</div>
 
     <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px;">
       <div class="lbl">Quanto devo contribuir por mês</div>
@@ -1622,6 +1633,8 @@ async function init() {
     parametros.forEach(p => paramMap[p.chave] = parseFloat(p.valor));
     CURRENT_BALANCE_TODAY = paramMap['saldo_hoje_contas'] || 0;
     EMERGENCY_FUND_BALANCE = paramMap['saldo_reserva_emergencia'] || 0;
+    const saldoReservaRow = parametros.find(p => p.chave === 'saldo_reserva_emergencia');
+    EMERGENCY_FUND_UPDATED = saldoReservaRow && saldoReservaRow.atualizado_em ? new Date(saldoReservaRow.atualizado_em) : null;
 
     // "||" garante que, havendo várias instituições com o mesmo tipo (ex: vários "investimento"),
     // fica a primeira por ordem — sem isto, cada instituição nova sobrescrevia a anterior.
